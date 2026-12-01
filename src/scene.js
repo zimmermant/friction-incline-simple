@@ -120,7 +120,7 @@ function sceneWorld(svg, s, m) {
     sceneCaption(svg, X0 + 52, BASE + 36, 'θ', { italic: true, serif: true });
   }
 
-  const q = sceneBlockQ(m.s), q1 = q + BW / 2, q2 = HAND_Q;   // the hand's rope stub must clear B against stop C
+  const q = sceneBlockQ(m.s), q1 = q + BW / 2, q2 = q1 + HAND_STRING;   // the hand holds the string a fixed length from B
   const s1 = at(q1, BH / 2), hnd = at(q2, BH / 2);
   // The string is a thin line: decoration (vb), so a label beside it is not taken for one on top of its bounding box.
   const str = el('g', { class: 'vb string', transform: `translate(${s1[0]} ${s1[1]}) rotate(${-th})` }, svg);
@@ -136,23 +136,23 @@ function sceneWorld(svg, s, m) {
   else sceneCaption(svg, Math.min(...xs) - 12, (Math.min(...ys) + Math.max(...ys)) / 2 + 6, 'B', { anchor: 'middle', weight: 700 });
   // The hand (Codex, overhand grip): its rope stub enters the fist at the string's end; it lies along the slope, rotated
   // with it, clipped to the scene. Decoration (vb).
-  const hb = sceneHand();
+  const hb = sceneHand(m.s);
   const hand = el('g', { class: 'vb hand', 'clip-path': 'url(#scene-clip)' }, svg);
   el('image', { href: '{{asset:hand_pull.webp}}', x: Number((-HAND_CROP.ex * hb.k).toFixed(3)), y: Number((-HAND_CROP.ey * hb.k).toFixed(3)),
     width: HAND_W, height: Number((HAND_CROP.h * hb.k).toFixed(3)), preserveAspectRatio: 'none',
     transform: `translate(${hnd[0]} ${hnd[1]}) rotate(${-th})` }, hand);
 }
 
-// The hand's geometry at the string's end (fixed at HAND_Q along the slope, half a block above it): the image's corners,
-// the fist's corners and a grid of sample points over the image rectangle, in scene coordinates.
+// The hand's geometry for block position pos (m along the slope): it holds the string HAND_STRING units up the slope
+// from B's face, half a block above the slope, so it moves with B (Todd). The rope stub reaches 39.6 units back from the
+// string's end, so 50 keeps it off B; at stop C the fist still fits the scene. Returns the image's corners, the fist's
+// corners and a grid of sample points over the image rectangle, in scene coordinates.
 const HAND_W = 116;
-// The string's end, along the slope: the rope stub reaches 39.6 units back from it, so at L + 30 it clears B's face at
-// stop C (L - STOP = 320) and the fist still fits the scene at 30 degrees.
-const HAND_Q = L + 30;
+const HAND_STRING = 50;
 const HAND_CROP = { w: 360, h: 104, ex: 123, ey: 49.9, fist: 228 };   // the rope enters the fist at (ex, ey); the fist ends at x 228
-export function sceneHand() {
+export function sceneHand(pos) {
   const th = THETA_DEG * RAD, c = Math.cos(th), sn = Math.sin(th), k = HAND_W / HAND_CROP.w;
-  const p = sceneSlopePoint(THETA_DEG, HAND_Q), hx = p[0] - sn * BH / 2, hy = p[1] - c * BH / 2;
+  const p = sceneSlopePoint(THETA_DEG, sceneBlockQ(pos) + BW / 2 + HAND_STRING), hx = p[0] - sn * BH / 2, hy = p[1] - c * BH / 2;
   const to = (u, v) => [hx + u * c + v * sn, hy - u * sn + v * c];   // image (u right along the rope, v down) to scene
   const x0 = -HAND_CROP.ex * k, y0 = -HAND_CROP.ey * k, x1 = x0 + HAND_W, y1 = y0 + HAND_CROP.h * k, xf = x0 + HAND_CROP.fist * k;
   const samples = [];
@@ -160,17 +160,25 @@ export function sceneHand() {
   return { k, corners: [to(x0, y0), to(x1, y0), to(x1, y1), to(x0, y1)], fistCorners: [to(0, y0), to(xf, y0), to(xf, y1), to(0, y1)], samples };
 }
 
-// Candidate spots for an arrow's label: beside its middle at growing distances on either side, then past its tip.
-// The first spot whose box (x +/- 15, y - 19 .. y + 9) touches no box in `boxes` and stays in the FBD area wins;
-// if none does, the one that touches the fewest.
+// Candidate spots for an arrow's label: a ring of spots beside, past the tip and past the tail of the arrow, tried in
+// order of distance from the arrow (Todd: a short f_A arrow's label must not wander off to the far side of W). The first
+// spot whose box (x +/- 15, y - 19 .. y + 9) touches no box in `boxes` and stays in the FBD area wins; if none does, the
+// one that touches the fewest.
 function scenePlaceLabel(a, boxes) {
   const dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux;
-  const mx = (a.x1 + a.x2) / 2, my = (a.y1 + a.y2) / 2, c = [];
-  for (const k of [22, 34, 48, 62, 78, 94]) for (const sd of [1, -1]) c.push([mx + sd * k * px, my + sd * k * py + 6]);
-  for (const f of [0.25, 0.75]) for (const k of [22, 34, 48]) for (const sd of [1, -1]) {
+  const c = [];
+  for (const f of [0.5, 0.25, 0.75, 0, 1]) for (const k of [22, 30, 38, 48, 62, 78, 94]) for (const sd of [1, -1]) {
     c.push([a.x1 + f * dx + sd * k * px, a.y1 + f * dy + sd * k * py + 6]);
   }
-  for (const k of [18, 30, 44, 60]) for (const sd of [0, 1, -1, 2, -2]) c.push([a.x2 + k * ux + sd * 20 * px, a.y2 + k * uy + sd * 20 * py + 6]);
+  for (const k of [18, 30, 44, 60]) for (const sd of [0, 1, -1, 2, -2]) {
+    c.push([a.x2 + k * ux + sd * 20 * px, a.y2 + k * uy + sd * 20 * py + 6]);      // past the tip
+    c.push([a.x1 - k * ux + sd * 20 * px, a.y1 - k * uy + sd * 20 * py + 6]);      // past the tail
+  }
+  const dist = ([x, y]) => {                                  // from the label's middle to the arrow segment
+    const t = Math.max(0, Math.min(1, ((x - a.x1) * dx + (y - 6 - a.y1) * dy) / (len * len)));
+    return Math.hypot(x - (a.x1 + t * dx), y - 6 - (a.y1 + t * dy));
+  };
+  c.sort((p, q) => dist(p) - dist(q));
   const hits = ([x, y]) => {
     const b = { x0: x - 15, x1: x + 15, y0: y - 19, y1: y + 9 };     // the rendered label, measured in Chromium, with margin
     const out = b.x0 < 446 || b.x1 > 736 || b.y0 < 26 || b.y1 > 278 ? 1 : 0;
@@ -247,4 +255,4 @@ export function createScene(svg) {
 
 // Scene geometry for tests: the scene's size and the C label's box (16-unit bold text at its anchor).
 const SCENE_TOP = sceneSlopePoint(THETA_DEG, L);
-export const SCENE_GEOM = { SCENE_W, BASE, X0, Q_MAX, BW, BH, cLabelBox: { x0: SCENE_TOP[0] + 7, x1: SCENE_TOP[0] + 20, y0: SCENE_TOP[1] + 22 - 13, y1: SCENE_TOP[1] + 22 + 4 } };
+export const SCENE_GEOM = { SCENE_W, BASE, X0, Q_MAX, BW, BH, blockQ: (pos) => sceneBlockQ(pos), cLabelBox: { x0: SCENE_TOP[0] + 7, x1: SCENE_TOP[0] + 20, y0: SCENE_TOP[1] + 22 - 13, y1: SCENE_TOP[1] + 22 + 4 } };

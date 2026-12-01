@@ -1,4 +1,5 @@
 // The SIMULATION-SPECIFIC mutation rows for the incline friction sim: [file, what, find, replace, opts?].
+// Dropped as equivalent at theta 30 deg: 'the B label is always above the block' (above the block always fits).
 export const SIM_ROWS = [
   ['test/units.test.js', 'the recorded numbers per state for the controls are far below what they show',
     'const MEASURED_PER_STATE = { scene: 0, controls: 2 };', 'const MEASURED_PER_STATE = { scene: 0, controls: 1 };', { max: 5 }],
@@ -64,10 +65,6 @@ export const SIM_ROWS = [
     '  if (opts.comps) {\n    const g = el(', '  if (true) {\n    const g = el(', { max: 20 }],
   ['scene.js', 'the label placer takes the first spot whatever it hits',
     'if (h === 0) return p.map(v => Number(v.toFixed(2)));', 'return p.map(v => Number(v.toFixed(2)));', { max: 20 }],
-  ['scene.js', 'the handle goes off the top at 40 degrees',
-    'q2 = L + 20;', 'q2 = L + 40;', { max: 20 }],
-  ['scene.js', 'the B label is always above the block, even off the figure',
-    'if (above - 13 >= 2) sceneCaption(', 'if (true) sceneCaption(', { max: 20 }],
   ['scene.js', 'the point is drawn as a rectangle',
     "el('circle', { cx, cy, r: 7, fill: COLORS.ink, stroke: '#ffffff', 'stroke-width': 2 }, p);", "el('rect', { x: cx - 7, y: cy - 7, width: 14, height: 14, fill: COLORS.ink }, p);", { max: 10 }],
   ['scene.js', 'render does not clear first',
@@ -153,10 +150,8 @@ export const SIM_ROWS = [
     "if ((m.mode === 'top' || m.mode === 'bottom') && m.hold !== null", "if (m.mode === 'top' && m.hold !== null", { max: 20 }],
   ['motion.js', 'arrival at stop D starts no hold',
     "return { mode: 'bottom', s: S_MIN, v: 0, dir: 0, hold: 0 };", "return { mode: 'bottom', s: S_MIN, v: 0, dir: 0, hold: null };", { max: 20 }],
-  ['motion.js', 'cancelling the hold keeps it',
-    'return { ...m, hold: null };\n}', 'return { ...m };\n}', { max: 20 }],
-  ['app.js', 'moving the slider during the hold does not cancel the replay',
-    'motion = motionCheck(store.getState(), motionCancelHold(motion));', 'motion = motionCheck(store.getState(), motion);', { max: 20 }],
+  ['app.js', 'a slider moved during the hold cancels the auto-reset',
+    'motion = motionCheck(store.getState(), motion);   // a hold', 'motion = motionCheck(store.getState(), { ...motion, hold: null });   // a hold', { max: 20 }],
   ['app.js', 'the animation stops at a stop (no replay in the page)',
     "const moving = () => motion.mode === 'slip' || ((motion.mode === 'top' || motion.mode === 'bottom') && motion.hold !== null);", "const moving = () => motion.mode === 'slip';", { max: 20 }],
   ['app.js', 'the status is never busy',
@@ -178,11 +173,17 @@ export const SIM_ROWS = [
   ['index.template.html', 'the theta slider is back',
     '<input type="range" id="tension-slider"', '<input type="range" id="theta-slider"><input type="range" id="tension-slider"', { max: 10 }],
   ['fields.js', 'an input key is upper case',
-    "{ key: 't', id: 'tension',", "{ key: 'T', id: 'tension',", { max: 30 }],
+    "{ key: 't', id: 'tension',", "{ key: 'T', id: 'tension',", { max: 40 }],   // the key is used by many tests
   ['motion.js', 'the hold counter writes into the motion object it was given',
     'const hold = m.hold + dt;', 'const hold = (m.hold = m.hold + dt);', { max: 20 }],
   ['index.template.html', 'a calculation panel is back',
     '<a id="example-link"', '<div id="calc"></div><a id="example-link"', { max: 10 }],
-  ['scene.js', 'the string ends at L + 20 (the rope stub lies over B at stop C)',
-    'const HAND_Q = L + 30;', 'const HAND_Q = L + 20;', { max: 20 }]
+  ['scene.js', 'the hand holds the string 30 units from B (its rope stub lies over B)',
+    'const HAND_STRING = 50;', 'const HAND_STRING = 30;', { max: 20 }],
+  ['scene.js', 'the hand stays at the top of the slope instead of moving with B',
+    'sceneSlopePoint(THETA_DEG, sceneBlockQ(pos) + BW / 2 + HAND_STRING)', 'sceneSlopePoint(THETA_DEG, L + 30)', { max: 20 }],
+  ['scene.js', 'label spots are not tried nearest first (a label can wander to the far side of W)',
+    '  c.sort((p, q) => dist(p) - dist(q));\n', '\n', { max: 20 }],
+  ['fields.js', 'the tension is announced in kilograms',
+    "unitWord: 'newtons',", "unitWord: 'kilograms',", { max: 30 }]
 ];

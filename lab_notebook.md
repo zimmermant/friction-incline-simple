@@ -1,5 +1,27 @@
 # Lab notebook — Block on an incline, pulled up the slope (simplified)
 
+## 2026-12-01 — Follow-up changes from Todd, final audit
+
+**Changes (Todd).**
+- Auto-reset at every end-point: a force change while the object holds at a wall/stop no longer cancels the reset; after 1.5 s it goes back to its start and is re-checked with the force as it is now (`motionCancelHold` removed; test `endpoint-always-resets`).
+- Reset keeps returning the force to the link's value (Todd: "Keep the link's value"); without a link that is the default.
+- The hand now moves with the block (Todd): it holds the string `HAND_STRING = 50` units up the slope from B's face; scene and block clearance tested at every block position.
+- FBD label spots are tried nearest first (Todd: at T ≈ 60 N the f_A label appeared right of W); test `labels-near-arrows`: every label within 45 units of its own arrow over T 0–100 N (worst a tiny N_C at T 90 N, 43.9).
+
+**Checks.** `npm test` green; browser harness clean at 1280×720 and 800×750. Final strict mutation audit: 194/194 caught, 213/213 tests reached (first run missed 5: 3 real gaps closed with tests stop-C-holding, band-edges-hold, hold-is-pure; the "B label always above" row dropped as equivalent at 30°; a too-blunt row given max 40).
+
+**Open.** Not yet republished: the public copy still has the first publish (Todd decides). Not tried: Firefox, Safari, a real Canvas iframe.
+
+## 2026-12-01 — Published to GitHub Pages
+
+**Summary.** On Todd's "Publish all four variants": first publish to the public repo `zimmermant/friction-incline-simple` (public commit 37af807), Pages from `main` `/`. Live: https://zimmermant.github.io/friction-incline-simple/dist/friction_incline_simple.html (the root `index.html` redirects there).
+
+**How (kit `publishing.md`, first publish).** README live address committed here first (LICENSE and the redirect came with the copy). `git archive HEAD | tar --exclude=docs` into a scratch export; its tests pass; the rebuilt page is byte-identical to `dist/`; scan for local paths, keys and private files: nothing. `gh repo create --public --push`; Pages enabled with `gh api`.
+
+**Checks.** The live page equalled the local build after 2 poll(s) (HTTP 200; redirect 200). Browser harness run from the live site at 1280×720 and 800×750: sweep 12 states, 0 violations; sensitivity flagged; budget ok; 3 query probes, 0 violations.
+
+**Open.** The final strict mutation audit was still running when this was published; its result goes in the next entry (and reaches the public copy with the next update). Not tried: Firefox, Safari, a real Canvas iframe.
+
 ## 2026-12-01 — Built, verified, reviewed
 
 **Summary.** Built natively from the plan's task for this variant. Tests: # pass 195, # fail 0, # skipped 13. Browser harness (`tools/browser-harness.js`, fixed-size iframes because the Browser pane was hidden) at 1280×720 and 800×750: sweep 0 violations, sensitivity flagged, budget ok, query probes 0 violations; re-run after the final-review fixes, still clean. Screenshots checked: rest, sliding, at the wall/stop with the hand.

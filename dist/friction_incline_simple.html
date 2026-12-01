@@ -412,10 +412,6 @@ function motionStep(s, m, dt) {
   return { mode: 'slip', s: pos, v, dir: m.dir, hold: null };
 }
 
-// The replay is cancelled (the slider moved during the hold): B stays at the stop.
-function motionCancelHold(m) {
-  return { ...m, hold: null };
-}
 
 // ===== svg.js =====
 const NS = 'http://www.w3.org/2000/svg';
@@ -719,7 +715,7 @@ function sceneWorld(svg, s, m) {
     sceneCaption(svg, X0 + 52, BASE + 36, 'θ', { italic: true, serif: true });
   }
 
-  const q = sceneBlockQ(m.s), q1 = q + BW / 2, q2 = HAND_Q;   // the hand's rope stub must clear B against stop C
+  const q = sceneBlockQ(m.s), q1 = q + BW / 2, q2 = q1 + HAND_STRING;   // the hand holds the string a fixed length from B
   const s1 = at(q1, BH / 2), hnd = at(q2, BH / 2);
   // The string is a thin line: decoration (vb), so a label beside it is not taken for one on top of its bounding box.
   const str = el('g', { class: 'vb string', transform: `translate(${s1[0]} ${s1[1]}) rotate(${-th})` }, svg);
@@ -735,23 +731,23 @@ function sceneWorld(svg, s, m) {
   else sceneCaption(svg, Math.min(...xs) - 12, (Math.min(...ys) + Math.max(...ys)) / 2 + 6, 'B', { anchor: 'middle', weight: 700 });
   // The hand (Codex, overhand grip): its rope stub enters the fist at the string's end; it lies along the slope, rotated
   // with it, clipped to the scene. Decoration (vb).
-  const hb = sceneHand();
+  const hb = sceneHand(m.s);
   const hand = el('g', { class: 'vb hand', 'clip-path': 'url(#scene-clip)' }, svg);
   el('image', { href: 'data:image/webp;base64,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', x: Number((-HAND_CROP.ex * hb.k).toFixed(3)), y: Number((-HAND_CROP.ey * hb.k).toFixed(3)),
     width: HAND_W, height: Number((HAND_CROP.h * hb.k).toFixed(3)), preserveAspectRatio: 'none',
     transform: `translate(${hnd[0]} ${hnd[1]}) rotate(${-th})` }, hand);
 }
 
-// The hand's geometry at the string's end (fixed at HAND_Q along the slope, half a block above it): the image's corners,
-// the fist's corners and a grid of sample points over the image rectangle, in scene coordinates.
+// The hand's geometry for block position pos (m along the slope): it holds the string HAND_STRING units up the slope
+// from B's face, half a block above the slope, so it moves with B (Todd). The rope stub reaches 39.6 units back from the
+// string's end, so 50 keeps it off B; at stop C the fist still fits the scene. Returns the image's corners, the fist's
+// corners and a grid of sample points over the image rectangle, in scene coordinates.
 const HAND_W = 116;
-// The string's end, along the slope: the rope stub reaches 39.6 units back from it, so at L + 30 it clears B's face at
-// stop C (L - STOP = 320) and the fist still fits the scene at 30 degrees.
-const HAND_Q = L + 30;
+const HAND_STRING = 50;
 const HAND_CROP = { w: 360, h: 104, ex: 123, ey: 49.9, fist: 228 };   // the rope enters the fist at (ex, ey); the fist ends at x 228
-function sceneHand() {
+function sceneHand(pos) {
   const th = THETA_DEG * RAD, c = Math.cos(th), sn = Math.sin(th), k = HAND_W / HAND_CROP.w;
-  const p = sceneSlopePoint(THETA_DEG, HAND_Q), hx = p[0] - sn * BH / 2, hy = p[1] - c * BH / 2;
+  const p = sceneSlopePoint(THETA_DEG, sceneBlockQ(pos) + BW / 2 + HAND_STRING), hx = p[0] - sn * BH / 2, hy = p[1] - c * BH / 2;
   const to = (u, v) => [hx + u * c + v * sn, hy - u * sn + v * c];   // image (u right along the rope, v down) to scene
   const x0 = -HAND_CROP.ex * k, y0 = -HAND_CROP.ey * k, x1 = x0 + HAND_W, y1 = y0 + HAND_CROP.h * k, xf = x0 + HAND_CROP.fist * k;
   const samples = [];
@@ -759,17 +755,25 @@ function sceneHand() {
   return { k, corners: [to(x0, y0), to(x1, y0), to(x1, y1), to(x0, y1)], fistCorners: [to(0, y0), to(xf, y0), to(xf, y1), to(0, y1)], samples };
 }
 
-// Candidate spots for an arrow's label: beside its middle at growing distances on either side, then past its tip.
-// The first spot whose box (x +/- 15, y - 19 .. y + 9) touches no box in `boxes` and stays in the FBD area wins;
-// if none does, the one that touches the fewest.
+// Candidate spots for an arrow's label: a ring of spots beside, past the tip and past the tail of the arrow, tried in
+// order of distance from the arrow (Todd: a short f_A arrow's label must not wander off to the far side of W). The first
+// spot whose box (x +/- 15, y - 19 .. y + 9) touches no box in `boxes` and stays in the FBD area wins; if none does, the
+// one that touches the fewest.
 function scenePlaceLabel(a, boxes) {
   const dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux;
-  const mx = (a.x1 + a.x2) / 2, my = (a.y1 + a.y2) / 2, c = [];
-  for (const k of [22, 34, 48, 62, 78, 94]) for (const sd of [1, -1]) c.push([mx + sd * k * px, my + sd * k * py + 6]);
-  for (const f of [0.25, 0.75]) for (const k of [22, 34, 48]) for (const sd of [1, -1]) {
+  const c = [];
+  for (const f of [0.5, 0.25, 0.75, 0, 1]) for (const k of [22, 30, 38, 48, 62, 78, 94]) for (const sd of [1, -1]) {
     c.push([a.x1 + f * dx + sd * k * px, a.y1 + f * dy + sd * k * py + 6]);
   }
-  for (const k of [18, 30, 44, 60]) for (const sd of [0, 1, -1, 2, -2]) c.push([a.x2 + k * ux + sd * 20 * px, a.y2 + k * uy + sd * 20 * py + 6]);
+  for (const k of [18, 30, 44, 60]) for (const sd of [0, 1, -1, 2, -2]) {
+    c.push([a.x2 + k * ux + sd * 20 * px, a.y2 + k * uy + sd * 20 * py + 6]);      // past the tip
+    c.push([a.x1 - k * ux + sd * 20 * px, a.y1 - k * uy + sd * 20 * py + 6]);      // past the tail
+  }
+  const dist = ([x, y]) => {                                  // from the label's middle to the arrow segment
+    const t = Math.max(0, Math.min(1, ((x - a.x1) * dx + (y - 6 - a.y1) * dy) / (len * len)));
+    return Math.hypot(x - (a.x1 + t * dx), y - 6 - (a.y1 + t * dy));
+  };
+  c.sort((p, q) => dist(p) - dist(q));
   const hits = ([x, y]) => {
     const b = { x0: x - 15, x1: x + 15, y0: y - 19, y1: y + 9 };     // the rendered label, measured in Chromium, with margin
     const out = b.x0 < 446 || b.x1 > 736 || b.y0 < 26 || b.y1 > 278 ? 1 : 0;
@@ -846,7 +850,7 @@ function createScene(svg) {
 
 // Scene geometry for tests: the scene's size and the C label's box (16-unit bold text at its anchor).
 const SCENE_TOP = sceneSlopePoint(THETA_DEG, L);
-const SCENE_GEOM = { SCENE_W, BASE, X0, Q_MAX, BW, BH, cLabelBox: { x0: SCENE_TOP[0] + 7, x1: SCENE_TOP[0] + 20, y0: SCENE_TOP[1] + 22 - 13, y1: SCENE_TOP[1] + 22 + 4 } };
+const SCENE_GEOM = { SCENE_W, BASE, X0, Q_MAX, BW, BH, blockQ: (pos) => sceneBlockQ(pos), cLabelBox: { x0: SCENE_TOP[0] + 7, x1: SCENE_TOP[0] + 20, y0: SCENE_TOP[1] + 22 - 13, y1: SCENE_TOP[1] + 22 + 4 } };
 
 // ===== controls.js =====
 
@@ -1036,7 +1040,7 @@ function appStart() {
     if (moving() && frame === null && typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(tick);
   }
   function onInput() {
-    motion = motionCheck(store.getState(), motionCancelHold(motion));   // the slider moved: no replay; B stays put
+    motion = motionCheck(store.getState(), motion);   // a hold at an end-point keeps counting: it always auto-resets (Todd)
     draw();
     schedule();
   }

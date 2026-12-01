@@ -40,7 +40,3 @@ export function motionStep(s, m, dt) {
   return { mode: 'slip', s: pos, v, dir: m.dir, hold: null };
 }
 
-// The replay is cancelled (the slider moved during the hold): B stays at the stop.
-export function motionCancelHold(m) {
-  return { ...m, hold: null };
-}
